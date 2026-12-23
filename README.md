@@ -45,17 +45,22 @@ The dataset is synthetic by default (NASA C-MAPSS-style turbofan simulator), so 
 
 ```mermaid
 flowchart TD
-    SRC[(data/turbofan_synthetic.csv<br/>100 units · 14 sensors · 3 op-settings)]
-    SRC --> FE[Feature Engineering<br/>rolling mean/std 5/10/20<br/>lag 1/3/5, ema 5/20<br/>cycles_since_start<br/>failure_within_threshold RUL ≤ 30<br/>src/feature_engineering.py]
-    FE --> REG[Regression Ensemble<br/>RF + XGBoost + LightGBM<br/>predicted RUL<br/>src/ensemble_model.py]
-    FE --> CLS[Classification Ensemble<br/>RF + XGBoost + LightGBM<br/>failure-within-30<br/>src/ensemble_model.py]
-    REG --> TS[ARIMA 2,1,2 + seasonal decomposition<br/>src/time_series_…]
-    CLS --> RB[Risk-band + recommended actions<br/>src/predict.py]
-    TS --> API[Flask API · app/app.py<br/>/api/fleet · /api/unit · /api…]
-    RB --> API
-    API --> UI[Interactive demo UI<br/>/ landing · /dashboard]
+    data["data/turbofan_synthetic.csv (or live stream)<br/>100 units · 14 sensors · 3 op-settings"]
 
-    OFFLINE[Offline reporting:<br/>data → src/survival_analysis.R<br/>→ Cox PH + Kaplan-Meier → reports/]
+    data --> feat["Feature engineering<br/>rolling_mean_std 5/10/20 · lag 1/3/5 · ema 5/20<br/>cycles_since_start · failure_within_threshold (RUL ≤ 30)<br/>src/feature_engineering.py"]
+
+    feat --> reg["Regression ensemble<br/>RF + XGBoost + LightGBM<br/>predicted RUL<br/>src/ensemble_model.py"]
+    feat --> cls["Classification ensemble<br/>RF + XGBoost + LightGBM<br/>failure-within-30<br/>src/ensemble_model.py"]
+
+    reg --> arima["ARIMA(2,1,2) +<br/>seasonal decomposition<br/>src/time_series_forecasting.py"]
+    cls --> risk["Risk-band + recommended actions<br/>src/predict.py"]
+
+    arima --> api["Flask API · app/app.py<br/>/api/fleet · /api/unit · /api/predict"]
+    risk --> api
+
+    api --> ui["Interactive demo UI<br/>/ (landing) · /dashboard"]
+
+    data -.offline reporting.-> surv["src/survival_analysis.R<br/>Cox PH + Kaplan-Meier<br/>reports/"]
 ```
 
 ## Repository layout
